@@ -20,7 +20,8 @@ button:disabled{opacity:.4;cursor:not-allowed}
 @media(min-width:800px){.grid{grid-template-columns:1fr 1fr}}
 [hidden]{display:none!important}
 canvas,video,#pic{width:100%;display:block;background:#000;aspect-ratio:16/9;object-fit:contain;border:1px solid var(--line)}
-input{display:none}
+input[type=file]{display:none}
+select,input[type=range]{font:inherit;color:inherit;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -31,6 +32,7 @@ input{display:none}
 <a class="btn" id="dl" hidden>Download result</a>
 <a class="btn" id="dl2" hidden>Download WebM (backup)</a>
 </div>
+<div class="row"><label>Fewer pixels <input id="px" type="range" min="12" max="110" value="44"> More pixels (<span id="pxv">44</span>)</label> <label>Mode <select id="mode"><option value="both">Both (normal)</option><option value="maps">Maps only</option><option value="flags">Flags only</option></select></label></div>
 <div id="msg"></div>
 <div class="grid">
 <canvas id="canvas" width="960" height="540"></canvas>
@@ -108,11 +110,11 @@ async function addExtras(){
  }
 function frame(){
  if(!running)return;
- const cols=44,rows=Math.max(1,Math.round(44*canvas.height/canvas.width)),tw=canvas.width/cols,th=canvas.height/rows;
+ const cols=+$('px').value,rows=Math.max(1,Math.round(cols*canvas.height/canvas.width)),tw=canvas.width/cols,th=canvas.height/rows;
  const s=frame.s||(frame.s=document.createElement('canvas'));s.width=cols;s.height=rows;
  const sc=s.getContext('2d',{willReadFrequently:true});sc.drawImage(isImg?pic:video,0,0,cols,rows);
  const d=sc.getImageData(0,0,cols,rows).data;
- frame.n=(frame.n||0)+1;const redo=frame.n%3===1||!frame.ch;const ch=frame.ch||(frame.ch=[]);const pool=[],fpool=[],upool=[];if(redo)for(let i=0;i<150;i++){pool.push(pieces[(Math.random()*pieces.length)|0]);fpool.push(flagPieces[(Math.random()*flagPieces.length)|0]);if(userPieces.length)upool.push(userPieces[(Math.random()*userPieces.length)|0])}const pickG=()=>{const q=Math.random();return upool.length?(q<.34?pool:q<.67?fpool:upool):(q<.5?pool:fpool)};
+ frame.n=(frame.n||0)+1;const redo=frame.n%3===1||!frame.ch;const ch=frame.ch||(frame.ch=[]);const pool=[],fpool=[],upool=[];if(redo)for(let i=0;i<150;i++){pool.push(pieces[(Math.random()*pieces.length)|0]);fpool.push(flagPieces[(Math.random()*flagPieces.length)|0]);if(userPieces.length)upool.push(userPieces[(Math.random()*userPieces.length)|0])}const mode=$('mode').value,pickG=()=>mode==='maps'?pool:mode==='flags'?fpool:(Math.random()<.5?pool:fpool);
  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
   const i=(y*cols+x)*4,r=d[i],g=d[i+1],b=d[i+2];const k=y*cols+x;let best=ch[k],bs=Infinity;
   for(const p of (redo?pickG():pool)){const dd=(p.c[0]-r)**2+(p.c[1]-g)**2+(p.c[2]-b)**2,sc2=dd*(.7+Math.random()*.6);if(sc2<bs){bs=sc2;best=p}}
@@ -160,6 +162,8 @@ $('file').addEventListener('change',e=>{
  video.onloadedmetadata=()=>{watchBtn.disabled=false;msg.textContent='Loaded '+f.name+'.'};
 });
 let userPieces=[];
+$('px').addEventListener('input',()=>{$('pxv').textContent=$('px').value;frame.ch=null});
+$('mode').addEventListener('change',()=>{frame.ch=null});
 watchBtn.addEventListener('click',watch);
 </script>
 </body>
